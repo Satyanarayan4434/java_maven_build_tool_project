@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign In | Simple Bankapp</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="login-title">
+        <h1 id="login-title">Simple Bankapp</h1>
+        <p class="auth-subtitle">Sign in to manage your account and transactions.</p>
+
+        <div class="alert alert-success" role="status" aria-live="polite"
+             th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-success" role="status" aria-live="polite"
+             th:if="${param.logout}">You have been signed out.</div>
+        <div class="alert alert-error" role="alert"
+             th:if="${param.error}">Invalid email or password.</div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="username" required maxlength="150">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn" type="submit">Sign In</button>
+        </form>
+
+        <p class="auth-footer">
+            New here? <a th:href="@{/register}">Create an account</a>
+        </p>
+    </section>
+</main>
+</body>
+</html>

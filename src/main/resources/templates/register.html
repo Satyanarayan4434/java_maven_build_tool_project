@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create Account | Simple Bankapp</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card" aria-labelledby="register-title">
+        <h1 id="register-title">Create Account</h1>
+        <p class="auth-subtitle">Open a new bank account in seconds.</p>
+
+        <div class="alert alert-error" role="alert"
+             th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <form th:action="@{/register}" th:object="${registerForm}" method="post">
+            <div class="field">
+                <label for="fullName">Full name</label>
+                <input id="fullName" th:field="*{fullName}" type="text" autocomplete="name" required maxlength="100">
+                <div class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" th:field="*{email}" type="email" autocomplete="username" required maxlength="150">
+                <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" th:field="*{password}" type="password" autocomplete="new-password" required minlength="8" maxlength="72">
+                <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+            </div>
+            <button class="btn" type="submit">Create Account</button>
+        </form>
+
+        <p class="auth-footer">
+            Already have an account? <a th:href="@{/login}">Sign in</a>
+        </p>
+    </section>
+</main>
+</body>
+</html>

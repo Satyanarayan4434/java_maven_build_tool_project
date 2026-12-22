@@ -1,0 +1,64 @@
+Simple 3-Tier Java Bankapp Architecture
+========================================
+
+Overview
+--------
+A clean, structured 3-tier web banking application built with Java 17+,
+Spring Boot 3.5.4, Thymeleaf, Spring Security, Spring Data JPA, and MySQL 8+
+for practicing Maven builds and server deployments.
+
+Architecture Diagram
+--------------------
+  [ User Browser ]
+         |
+         | HTTP/HTTPS (form posts with CSRF protection, HttpOnly session cookie)
+         v
+  +-------------------------------------------------------------------+
+  | TIER 1: Presentation Layer (Frontend & Web Controllers)           |
+  |   - templates/login.html, register.html, dashboard.html           |
+  |   - static/css/style.css (zero external CDNs, zero JS)            |
+  |   - controller/AuthController.java, BankController.java           |
+  |   - dto/RegisterForm.java, TransactionForm.java (Bean Validation) |
+  |   - config/SecurityConfig.java (BCrypt, session login, CSRF)      |
+  +-------------------------------------------------------------------+
+         |
+         v
+  +-------------------------------------------------------------------+
+  | TIER 2: Application / Business Logic Layer (Backend Service)      |
+  |   - service/BankService.java                                      |
+  |       * register()  - email normalization, unique BK account no.  |
+  |       * deposit()   - BigDecimal validation, balance cap check    |
+  |       * withdraw()  - overdraft check, pessimistic row lock       |
+  |       * transfer()  - atomic debit/credit, ascending-ID locks     |
+  |   - service/BankException.java                                    |
+  +-------------------------------------------------------------------+
+         |
+         v
+  +-------------------------------------------------------------------+
+  | TIER 3: Data Access & Database Layer (JPA + MySQL 8+)             |
+  |   - repository/AccountRepository.java                             |
+  |   - repository/TransactionRepository.java                         |
+  |   - model/Account.java, Transaction.java, TransactionType.java    |
+  |   - MySQL database: bankapp (sql/schema.sql)                      |
+  |       * tables: accounts, transactions (InnoDB, DECIMAL(15,2))    |
+  +-------------------------------------------------------------------+
+
+Health Endpoint
+---------------
+  GET /actuator/health -> {"status":"UP"}  (unauthenticated probe)
+
+Maven Build & Deployment Flow
+-----------------------------
+  mvn clean package
+    1. compile   - compiles src/main/java (Java 17 bytecode target)
+    2. test      - runs BankAppIntegrationTest on H2 (MySQL mode)
+    3. package   - builds executable JAR: target/bankapp-1.0.0.jar
+    4. run       - java -jar target/bankapp-1.0.0.jar (with DB env vars)
+
+Configuration (Environment Variables)
+-------------------------------------
+  SERVER_PORT   (default: 8080)
+  DB_URL        (default: jdbc:mysql://localhost:3306/bankapp?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC)
+  DB_USERNAME   (default: bankapp_user)
+  DB_PASSWORD   (default: empty)
+  DDL_AUTO      (default: update; use "validate" once schema.sql is managed manually)
