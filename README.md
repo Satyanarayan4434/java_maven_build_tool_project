@@ -9,12 +9,14 @@ A simple, structured 3-tier banking web app built with Java, Spring Boot, Thymel
 - Deposits, withdrawals, and account-to-account transfers using `BigDecimal` (`DECIMAL(15,2)`)
 - Atomic, deadlock-safe transfers (pessimistic row locks acquired in ascending ID order)
 - Recent transaction history (last 20 entries per account)
-- Public health probe at `/actuator/health`
+- Public health, liveness, and readiness probes at `/actuator/health`, `/actuator/health/liveness`, and `/actuator/health/readiness`
 
 ## Project Structure
 
 ```text
 ├── pom.xml                                  # Maven build config (produces target/bankapp-1.0.0.jar)
+├── .dockerignore                            # Keeps Docker build context small and excludes secrets/.git
+├── .env.example                             # Environment variable contract (no real secrets)
 ├── sql/schema.sql                           # MySQL 8+ DDL for accounts and transactions
 ├── java__project_architecture.txt           # ASCII 3-tier architecture overview
 ├── src/main/java/com/bankapp/
@@ -108,7 +110,27 @@ curl http://localhost:8080/actuator/health
 
 Open `http://localhost:8080` in your browser, create two accounts, deposit funds into the first, and transfer between them using the `BK...` account number.
 
+## CI/CD, Docker & Kubernetes Handoff Contract
+
+The application code is ready for you to build your own CI/CD pipeline, `Dockerfile`, Compose file, and Kubernetes manifests:
+
+| Item | Value |
+|---|---|
+| Build / test command (CI) | `mvn clean package` (runs on H2 in-memory; no MySQL needed in CI) |
+| Runtime artifact | `target/bankapp-1.0.0.jar` (layered Spring Boot JAR, JDK 17+) |
+| Listen port | `${SERVER_PORT:8080}` (binds `0.0.0.0`, logs to `stdout`) |
+| Liveness probe (K8s) | `GET /actuator/health/liveness` (`livenessState` only) |
+| Readiness probe (K8s) | `GET /actuator/health/readiness` (`readinessState` + MySQL `db`) |
+| Graceful shutdown | `server.shutdown=graceful`, `${SHUTDOWN_TIMEOUT:20s}` (< K8s 30s default) |
+| Env vars | See [.env.example](.env.example) (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DDL_AUTO`, `COOKIE_SECURE`, `FORWARD_HEADERS_STRATEGY`) |
+| MySQL Docker init | Mount `sql/schema.sql` to `/docker-entrypoint-initdb.d/01-schema.sql` |
+| Behind HTTPS / Ingress | Set `COOKIE_SECURE=true` and `FORWARD_HEADERS_STRATEGY=framework` |
+| Startup ordering | Wait for MySQL readiness (Compose `healthcheck` or K8s `initContainer`) before starting app with `DDL_AUTO=validate` |
+| Disk state | Stateless (safe for non-root container user and read-only rootfs except `/tmp`) |
+| Session caveat | Uses in-memory HTTP sessions (`JSESSIONID` + CSRF); run `replicas: 1` or enable Ingress sticky sessions until switching to Redis/JDBC sessions |
+
 ## Notes on Scope
 
-- Uses executable JAR packaging (`java -jar`) rather than WAR/Tomcat or Docker Compose to keep Maven deployment practice simple.
+- Uses executable JAR packaging (`java -jar`) rather than WAR/Tomcat so Maven, Docker, and Kubernetes use one artifact.
+- `Dockerfile`, Compose, CI workflows, and K8s manifests are intentionally omitted so you can author them as your DevOps practice.
 - Server-rendered Thymeleaf forms are used instead of a REST/SPA frontend or JWT layer.

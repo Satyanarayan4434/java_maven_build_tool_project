@@ -204,10 +204,19 @@ class BankAppIntegrationTest {
     void webSecurityAndEndToEndBankingFlowsWork() throws Exception {
         HttpClient client = newClient();
 
-        // Public health probe and static CSS
+        // Public health & Kubernetes probes, unexposed actuator blocked, and static CSS
         HttpResponse<String> health = get(client, "/actuator/health");
         assertThat(health.statusCode()).isEqualTo(200);
         assertThat(health.body()).contains("\"status\":\"UP\"");
+        HttpResponse<String> liveness = get(client, "/actuator/health/liveness");
+        assertThat(liveness.statusCode()).isEqualTo(200);
+        assertThat(liveness.body()).contains("\"status\":\"UP\"");
+        HttpResponse<String> readiness = get(client, "/actuator/health/readiness");
+        assertThat(readiness.statusCode()).isEqualTo(200);
+        assertThat(readiness.body()).contains("\"status\":\"UP\"");
+        HttpResponse<String> unauthEnv = get(client, "/actuator/env");
+        assertThat(unauthEnv.statusCode()).isEqualTo(302);
+        assertThat(unauthEnv.headers().firstValue("Location").orElse("")).endsWith("/login");
         HttpResponse<String> css = get(client, "/css/style.css");
         assertThat(css.statusCode()).isEqualTo(200);
         assertThat(css.body()).contains(".hero-balance");
@@ -275,7 +284,8 @@ class BankAppIntegrationTest {
         String setCookie = String.join("; ", loginSubmit.headers().allValues("Set-Cookie"));
         assertThat(setCookie).containsIgnoringCase("HttpOnly").containsIgnoringCase("SameSite=Lax");
 
-        // Dashboard renders cleanly with security headers and escaped HTML
+        // Dashboard renders cleanly with security headers and escaped HTML; unexposed actuator returns 404
+        assertThat(get(client, "/actuator/env").statusCode()).isEqualTo(404);
         HttpResponse<String> dashboard = get(client, "/dashboard");
         assertThat(dashboard.statusCode()).isEqualTo(200);
         assertThat(dashboard.headers().firstValue("X-Content-Type-Options").orElse("")).isEqualTo("nosniff");

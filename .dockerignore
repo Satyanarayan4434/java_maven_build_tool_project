@@ -1,0 +1,17 @@
+.git
+.gitignore
+.github
+target
+*.log
+*.md
+.env
+.env.*
+!.env.example
+application-local.properties
+.idea
+.vscode
+.settings
+.classpath
+.project
+.DS_Store
+Thumbs.db

@@ -43,9 +43,13 @@ Architecture Diagram
   |       * tables: accounts, transactions (InnoDB, DECIMAL(15,2))    |
   +-------------------------------------------------------------------+
 
-Health Endpoint
----------------
-  GET /actuator/health -> {"status":"UP"}  (unauthenticated probe)
+Health & Container Probes
+-------------------------
+  GET /actuator/health            -> {"status":"UP"}  (public summary)
+  GET /actuator/health/liveness   -> livenessState only (K8s livenessProbe)
+  GET /actuator/health/readiness  -> readinessState + db (K8s readinessProbe)
+  Graceful shutdown               -> server.shutdown=graceful (SHUTDOWN_TIMEOUT=20s)
+  Note: In-memory HTTP sessions -> use replicas=1 or sticky sessions for K8s.
 
 Maven Build & Deployment Flow
 -----------------------------
@@ -55,10 +59,13 @@ Maven Build & Deployment Flow
     3. package   - builds executable JAR: target/bankapp-1.0.0.jar
     4. run       - java -jar target/bankapp-1.0.0.jar (with DB env vars)
 
-Configuration (Environment Variables)
--------------------------------------
-  SERVER_PORT   (default: 8080)
-  DB_URL        (default: jdbc:mysql://localhost:3306/bankapp?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC)
-  DB_USERNAME   (default: bankapp_user)
-  DB_PASSWORD   (default: empty)
-  DDL_AUTO      (default: update; use "validate" once schema.sql is managed manually)
+Configuration (Environment Variables — see .env.example)
+--------------------------------------------------------
+  SERVER_PORT              (default: 8080)
+  DB_URL                   (default: jdbc:mysql://localhost:3306/bankapp?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC)
+  DB_USERNAME              (default: bankapp_user)
+  DB_PASSWORD              (default: empty)
+  DDL_AUTO                 (default: update; use "validate" once schema.sql is managed manually)
+  COOKIE_SECURE            (default: false; set "true" behind HTTPS/Ingress)
+  FORWARD_HEADERS_STRATEGY (default: none; set "framework" behind Nginx/ALB/Ingress)
+  SHUTDOWN_TIMEOUT         (default: 20s)
